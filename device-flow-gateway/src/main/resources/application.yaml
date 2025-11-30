@@ -1,0 +1,47 @@
+server:
+  port: 8081
+
+
+keycloak-client:
+  server-url: http://localhost:8080 # Base URL of Keycloak
+  realm: bootlabs  # Realm name in Keycloak
+  client-id: smart-device-client # Client registered in that realm
+  client-secret: F1emNBw8wnXnSpYnEltdqJUspugUdl2t # Client secret (for confidential clients)
+  device-oauth-endpoint: ${keycloak-client.server-url}/realms/${keycloak-client.realm}/protocol/openid-connect/auth/device
+
+spring:
+  application:
+    name: device-flow-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: resource-server
+              uri: ${RESOURCE_SERVER_URI:http://localhost:8082}
+              predicates:
+                - Path=/resource/**
+              filters:
+                - StripPrefix=1
+
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: ${keycloak-client.client-id}
+            client-secret: ${keycloak-client.client-secret}
+            redirect-uri: ${baseUrl}/login/oauth2/code/keycloak
+            authorization-grant-type: urn:ietf:params:oauth:grant-type:device_code
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            issuer-uri: ${keycloak-client.server-url}/realms/${keycloak-client.realm}
+            user-name-attribute: preferred_username
+
+logging:
+  level:
+    root: INFO
+    com.bootlabs.demo: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: TRACE
